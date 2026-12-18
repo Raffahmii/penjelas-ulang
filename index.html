@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Penjelas Ulang</title>
+<style>
+  :root {
+    --bg: #f4f4f4;
+    --surface: #ffffff;
+    --ink: #111111;
+    --muted: #6a6a6a;
+    --line: #dcdcdc;
+    --soft: #efefef;
+    --btn: #111111;
+    --btn-ink: #ffffff;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0c0c0c; --surface: #151515; --ink: #f1f1f1; --muted: #9b9b9b;
+    --line: #2b2b2b; --soft: #1d1d1d; --btn: #f1f1f1; --btn-ink: #0c0c0c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0c0c0c; --surface: #151515; --ink: #f1f1f1; --muted: #9b9b9b;
+      --line: #2b2b2b; --soft: #1d1d1d; --btn: #f1f1f1; --btn-ink: #0c0c0c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+
+  /* ---------- layout: sidebar kiri nempel, hasil kanan ---------- */
+  .layout { display: block; }
+  .side { padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+  /* hasil: full-bleed, tanpa jarak luar. Menempel ke sidebar dan ke tepi kanan layar */
+  .main { padding: 0 0 80px; background: var(--surface); min-width: 0; min-height: 60vh; }
+  @media (min-width: 960px) {
+    .layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); min-height: 100vh; align-items: start; }
+    .side {
+      position: sticky; top: 0; height: 100vh; overflow-y: auto; overscroll-behavior: contain;
+      display: flex; flex-direction: column;
+      scrollbar-width: none; -ms-overflow-style: none; /* scrollbar disembunyikan, tetap bisa di-scroll */
+      background: var(--surface); border-right: 1px solid var(--line); padding: 22px 22px 18px;
+    }
+    .side::-webkit-scrollbar { display: none; }
+    .main { padding: 0 0 80px; min-height: 100vh; }
+  }
+
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 2px 0 18px; }
+  h1 { font: 800 24px/1.1 var(--sans); letter-spacing: -.03em; margin: 0; }
+  .tag-line { color: var(--muted); font-size: 13.5px; margin: 6px 0 0; max-width: 38ch; line-height: 1.45; }
+  .link-btn { background: none; border: 0; color: var(--muted); font: 500 12px var(--mono); cursor: pointer; padding: 6px 2px; text-transform: uppercase; letter-spacing: .06em; }
+  .link-btn:hover { color: var(--ink); }
+
+  .lbl { display: block; font: 600 11.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  textarea, input[type="password"] {
+    width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans);
+  }
+  textarea { min-height: 190px; max-height: 50vh; resize: vertical; }
+  textarea:focus, input:focus, button:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .field { margin-bottom: 16px; }
+  #codeBox { display: none; }
+  .code-status { font: 12px var(--mono); color: var(--muted); margin-top: 6px; min-height: 16px; }
+  .code-status.bad { color: var(--ink); font-weight: 700; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  /* tiga tombol alat, lebar sama rata */
+  .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .tools .btn { width: 100%; min-width: 0; padding: 10px 6px; font-size: 14px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
+  .tools .mic { gap: 7px; }
+  .grow { flex: 1; }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; min-height: 44px; font-size: 15px; transition: border-color .15s, opacity .15s; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.solid { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); font-weight: 700; }
+  .btn.solid:hover { opacity: .88; }
+  .btn.solid:disabled { opacity: .6; cursor: progress; }
+  .btn.block { width: 100%; min-height: 52px; font-size: 17px; margin-top: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+  .btn.sm { min-height: 32px; padding: 4px 11px; font-size: 13px; border-radius: 8px; }
+
+  .mic { display: inline-flex; align-items: center; gap: 9px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .recording { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); font-weight: 700; }
+  .recording .dot { background: var(--btn-ink); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.7); opacity: .4; } }
+
+  .audio-box { margin-top: 12px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; display: none; }
+  .audio-box audio { width: 100%; height: 40px; }
+  .status { font-size: 14px; color: var(--muted); min-height: 22px; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+  .status.err { color: var(--ink); font-weight: 600; border-left: 3px solid var(--ink); padding-left: 10px; }
+
+  /* ---------- spinner / loading ---------- */
+  .spin { display: inline-block; width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .75s linear infinite; }
+  .spin.big { width: 34px; height: 34px; border-width: 3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .thinking { border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 36px 20px; text-align: center; background: var(--surface); margin: 0; display: none; }
+  .thinking .msg { font-weight: 700; margin-top: 14px; }
+  .thinking .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .bars { margin: 18px auto 0; max-width: 420px; display: grid; gap: 8px; }
+  .bars i { display: block; height: 10px; border-radius: 6px; background: var(--soft); animation: shimmer 1.3s ease-in-out infinite; }
+  .bars i:nth-child(2) { width: 82%; animation-delay: .15s; }
+  .bars i:nth-child(3) { width: 64%; animation-delay: .3s; }
+  @keyframes shimmer { 50% { opacity: .35; } }
+  #results.dim { opacity: .35; pointer-events: none; transition: opacity .2s; }
+  @media (prefers-reduced-motion: reduce) {
+    .spin { animation: none; border-right-color: currentColor; opacity: .55; }
+    .bars i, .recording .dot { animation: none; }
+  }
+
+  /* ---------- hasil ---------- */
+  .empty { min-height: 60vh; display: flex; align-items: center; justify-content: center; padding: 48px 20px; text-align: center; color: var(--muted); font-size: 15px; }
+  @media (min-width: 960px) { .empty { min-height: 100vh; } }
+  .res-head { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 28px; margin: 0; }
+  @media (max-width: 540px) { .res-head { padding: 12px 16px; } }
+  .res-head h2 { margin: 0; font: 800 18px var(--sans); letter-spacing: -.02em; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  details.sec { background: var(--surface); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; overflow: hidden; }
+  details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 16px 28px; user-select: none; }
+  details.sec > summary:hover { background: var(--soft); }
+  @media (max-width: 540px) { details.sec > summary { padding: 14px 16px; } }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  .num { font: 600 12px var(--mono); color: var(--muted); min-width: 24px; }
+  .ttl { font-weight: 700; font-size: 16px; letter-spacing: -.01em; flex: 1; }
+  .chev { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; margin-right: 4px; }
+  details[open] > summary .chev { transform: rotate(-135deg); }
+  .body { padding: 0 28px 22px 64px; }
+  @media (max-width: 540px) { .body { padding: 0 16px 18px 16px; } }
+  .body > :first-child { margin-top: 0; }
+  .body > :last-child { margin-bottom: 0; }
+  .body p { margin: 8px 0; }
+  .body ul, .body ol { padding-left: 20px; margin: 8px 0; }
+  .body li { margin: 5px 0; }
+  .body strong { font-weight: 700; }
+  .body code { font: 13px var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+
+  details.sec.lead { box-shadow: inset 5px 0 0 var(--ink); }
+  details.sec.ask { background: var(--soft); box-shadow: inset 5px 0 0 var(--ink); border-bottom-color: var(--ink); }
+  details.sec.ask > summary:hover { background: var(--line); }
+  details.sec.fin { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+  details.sec.fin > summary:hover { background: var(--btn); }
+  details.sec.fin .num, details.sec.fin .chev { color: var(--btn-ink); border-color: var(--btn-ink); opacity: .7; }
+  details.sec.fin .btn { background: transparent; border-color: var(--btn-ink); color: var(--btn-ink); }
+
+  .t { display: inline-block; font: 700 11px/1 var(--mono); letter-spacing: .04em; padding: 3px 6px; border-radius: 4px; margin: 0 2px; vertical-align: 1px; white-space: nowrap; }
+  .t-ok { background: var(--ink); color: var(--bg); }
+  .t-need { border: 1.5px solid var(--ink); }
+  .t-ass { border: 1.5px dashed var(--ink); font-style: italic; }
+  .t-amb { background: var(--soft); border: 1.5px solid var(--muted); }
+
+  /* ---------- riwayat ---------- */
+  .hist-btn { width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .hist-btn .count { font: 700 12px var(--mono); background: var(--ink); color: var(--bg); border-radius: 999px; padding: 2px 9px; }
+
+  dialog { border: 1px solid var(--ink); border-radius: 14px; padding: 0; background: var(--surface); color: var(--ink); width: min(560px, calc(100vw - 32px)); max-height: 80vh; }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .dlg-head h2 { margin: 0; font: 800 17px var(--sans); letter-spacing: -.02em; }
+  .dlg-actions { display: flex; gap: 6px; }
+  .dlg-list { overflow-y: auto; padding: 12px 16px 16px; }
+  .dlg-empty { color: var(--muted); text-align: center; padding: 24px 0; font-size: 14px; }
+
+  .copy { font: 12px var(--mono); color: var(--muted); letter-spacing: .02em; }
+  .copy-side { display: none; margin-top: auto; padding-top: 22px; }
+  .copy-page { padding: 20px 16px 28px; text-align: center; border-top: 1px solid var(--line); background: var(--surface); }
+  @media (min-width: 960px) { .copy-side { display: block; } .copy-page { display: none; } }
+
+  .hist-item { display: block; width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .hist-item:hover { border-color: var(--ink); }
+  .hist-item small { color: var(--muted); display: block; font: 12px var(--mono); }
+  .hist-item span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="side">
+    <header>
+      <div>
+        <h1>Penjelas Ulang</h1>
+        <p class="tag-line">Omongan yang muter-muter, dijadiin jelas. Kalau AI bingung, dia nanya balik.</p>
+      </div>
+      <button class="link-btn" id="themeBtn" type="button" aria-label="Ganti tema terang atau gelap">Tema</button>
+    </header>
+
+    <div class="field" id="codeBox">
+      <label class="lbl" for="code">Kode akses</label>
+      <input id="code" type="password" autocomplete="current-password" placeholder="Masukkan kode akses">
+      <div class="code-status" id="codeStatus" role="status"></div>
+    </div>
+
+    <div class="field" style="margin-bottom:0">
+      <label class="lbl" for="text">Teks</label>
+      <textarea id="text" placeholder="Tempel atau ketik omongan di sini. Atau rekam / upload suara: hasil transkripsi masuk ke sini dan masih bisa diedit."></textarea>
+
+      <div class="tools">
+        <button class="btn mic" id="recBtn" type="button"><span class="dot"></span><span id="recLabel">Rekam suara</span></button>
+        <button class="btn" id="upBtn" type="button">Upload audio</button>
+        <button class="btn" id="clearBtn" type="button">Kosongkan</button>
+        <input id="file" type="file" accept="audio/*,video/mp4,video/webm" hidden>
+      </div>
+
+      <div class="audio-box" id="audioBox"><audio id="player" controls></audio></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <button class="btn solid block" id="goBtn" type="button">Jelasin ulang</button>
+    </div>
+
+    <button class="btn hist-btn" id="histBtn" type="button" style="display:none" aria-haspopup="dialog">
+      <span>Riwayat</span><span class="count" id="histCount">0</span>
+    </button>
+
+    <footer class="copy copy-side">&copy; <span class="yr"></span> <span class="owner"></span></footer>
+  </aside>
+
+  <main class="main" id="out" aria-live="polite">
+    <div class="empty" id="empty">Hasil penjelasan muncul di sini.</div>
+
+    <div class="thinking" id="thinking" role="status">
+      <span class="spin big" aria-hidden="true"></span>
+      <div class="msg">Lagi memahami omongannya...</div>
+      <div class="sub">Mohon tunggu sebentar, jangan tutup halaman ini.</div>
+      <div class="bars" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="results" style="display:none">
+      <div class="res-head">
+        <h2>Hasil</h2>
+        <div class="actions">
+          <button class="btn sm" id="toggleAll" type="button">Ciutkan semua</button>
+          <button class="btn sm" id="copyAll" type="button">Salin semua</button>
+          <button class="btn sm" id="dlMd" type="button">Download .md</button>
+        </div>
+      </div>
+      <div id="cards"></div>
+    </div>
+  </main>
+
+</div>
+
+<footer class="copy copy-page">&copy; <span class="yr"></span> <span class="owner"></span></footer>
+
+<dialog id="histDlg" aria-labelledby="histTitle">
+  <div class="dlg-head">
+    <h2 id="histTitle">Riwayat</h2>
+    <div class="dlg-actions">
+      <button class="btn sm" id="clearHist" type="button">Hapus semua</button>
+      <button class="btn sm solid" id="closeHist" type="button">Tutup</button>
+    </div>
+  </div>
+  <div class="dlg-list" id="histList"></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var TARGET_RATE = 16000;
+  var MAX_SECONDS = 8 * 60;
+  var state = { needsCode: false, lastResult: "", lastText: "", audioUrl: null, allOpen: true };
+
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  function setStatus(msg, isErr, busy) {
+    var s = $("status");
+    s.className = "status" + (isErr ? " err" : "");
+    s.textContent = "";
+    if (busy) { var sp = document.createElement("span"); sp.className = "spin"; sp.setAttribute("aria-hidden", "true"); s.appendChild(sp); }
+    s.appendChild(document.createTextNode(msg || ""));
+  }
+  function headers() {
+    var h = {};
+    if (state.needsCode) h["X-Access-Code"] = $("code").value.trim();
+    return h;
+  }
+  function apiError(res, data) {
+    var d = data && data.detail;
+    if (Array.isArray(d)) d = d.map(function (x) { return x.msg; }).join("; ");
+    return d || ("Server membalas error " + res.status);
+  }
+
+  // ---------- tema ----------
+  $("themeBtn").addEventListener("click", function () {
+    var root = document.documentElement;
+    var cur = root.getAttribute("data-theme");
+    var sysDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var isDark = cur ? cur === "dark" : sysDark;
+    var next = isDark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    store("theme", next);
+  });
+  var savedTheme = load("theme");
+  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+  // ---------- kode akses ----------
+  function setCodeStatus(msg, bad) {
+    var el = $("codeStatus");
+    el.textContent = msg; el.className = "code-status" + (bad ? " bad" : "");
+  }
+  async function verifyCode() {
+    if (!state.needsCode) return true;
+    var c = $("code").value.trim();
+    if (!c) { setCodeStatus("Kode akses belum diisi.", true); return false; }
+    setCodeStatus("Mengecek kode...");
+    try {
+      var res = await fetch("/api/verify", { headers: { "X-Access-Code": c } });
+      if (res.ok) { store("accessCode", c); setCodeStatus("Kode benar."); return true; }
+      setCodeStatus("Kode salah. Fitur AI nggak akan jalan sampai kode benar.", true);
+      return false;
+    } catch (e) { setCodeStatus("Nggak bisa menghubungi server.", true); return false; }
+  }
+  $("code").addEventListener("change", verifyCode);
+  $("code").addEventListener("keydown", function (e) { if (e.key === "Enter") verifyCode(); });
+
+  fetch("/api/config").then(function (r) { return r.json(); }).then(function (c) {
+    state.needsCode = !!c.needs_code;
+    if (state.needsCode) {
+      $("codeBox").style.display = "block";
+      var saved = load("accessCode") || "";
+      $("code").value = saved;
+      if (saved) verifyCode();
+    }
+  }).catch(function () {});
+
+  // ---------- audio -> WAV ----------
+  function downsample(samples, fromRate, toRate) {
+    if (fromRate <= toRate) return samples;
+    var ratio = fromRate / toRate, len = Math.floor(samples.length / ratio), out = new Float32Array(len);
+    for (var i = 0; i < len; i++) {
+      var start = Math.floor(i * ratio), end = Math.min(Math.floor((i + 1) * ratio), samples.length), sum = 0, n = 0;
+      for (var j = start; j < end; j++) { sum += samples[j]; n++; }
+      out[i] = n ? sum / n : 0;
+    }
+    return out;
+  }
+  function encodeWav(samples, rate) {
+    var buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+    function str(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+    str(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); str(8, "WAVE");
+    str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, "data"); v.setUint32(40, samples.length * 2, true);
+    var o = 44;
+    for (var i = 0; i < samples.length; i++, o += 2) {
+      var s = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return new Blob([v], { type: "audio/wav" });
+  }
+  function mergeChunks(chunks) {
+    var total = 0; chunks.forEach(function (c) { total += c.length; });
+    var out = new Float32Array(total), off = 0;
+    chunks.forEach(function (c) { out.set(c, off); off += c.length; });
+    return out;
+  }
+
+  // ---------- rekam ----------
+  var rec = { ctx: null, stream: null, proc: null, src: null, chunks: [], rate: 44100, on: false, t0: 0, timer: null };
+
+  function showAudio(blob) {
+    if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+    state.audioUrl = URL.createObjectURL(blob);
+    $("player").src = state.audioUrl;
+    $("audioBox").style.display = "block";
+  }
+  function setRecUI(on) {
+    $("recBtn").classList.toggle("recording", on);
+    $("recLabel").textContent = on ? "Stop (00:00)" : "Rekam suara";
+  }
+  async function startRec() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("Browser ini nggak bisa akses mikrofon. Mikrofon butuh https atau localhost. Pakai Upload audio sebagai gantinya.", true);
+      return;
+    }
+    try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) {
+      setStatus((e && e.name === "NotFoundError" ? "Mikrofon nggak ditemukan di perangkat ini." : "Izin mikrofon ditolak atau mikrofon nggak tersedia.") + " Kamu bisa pakai Upload audio.", true);
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    rec.ctx = new AC();
+    rec.rate = rec.ctx.sampleRate;
+    rec.src = rec.ctx.createMediaStreamSource(rec.stream);
+    rec.proc = rec.ctx.createScriptProcessor(4096, 1, 1);
+    rec.chunks = [];
+    rec.proc.onaudioprocess = function (e) { if (rec.on) rec.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+    rec.src.connect(rec.proc); rec.proc.connect(rec.ctx.destination);
+    rec.on = true; rec.t0 = Date.now();
+    setRecUI(true); setStatus("Merekam... klik Stop kalau sudah selesai.");
+    rec.timer = setInterval(function () {
+      var s = Math.floor((Date.now() - rec.t0) / 1000);
+      $("recLabel").textContent = "Stop (" + String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") + ")";
+      if (s >= MAX_SECONDS) stopRec();
+    }, 500);
+  }
+  async function stopRec() {
+    if (!rec.on) return;
+    rec.on = false; clearInterval(rec.timer);
+    try { rec.proc.disconnect(); rec.src.disconnect(); } catch (e) {}
+    rec.stream.getTracks().forEach(function (t) { t.stop(); });
+    try { await rec.ctx.close(); } catch (e) {}
+    setRecUI(false);
+    var samples = mergeChunks(rec.chunks);
+    if (samples.length < rec.rate * 0.5) { setStatus("Rekamannya terlalu pendek, coba lagi.", true); return; }
+    var blob = encodeWav(downsample(samples, rec.rate, TARGET_RATE), Math.min(rec.rate, TARGET_RATE));
+    showAudio(blob);
+    await transcribe(blob);
+  }
+  $("recBtn").addEventListener("click", function () { rec.on ? stopRec() : startRec(); });
+
+  // ---------- upload ----------
+  $("upBtn").addEventListener("click", function () { $("file").click(); });
+  $("file").addEventListener("change", async function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setStatus("Membaca file audio...", false, true);
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+      var arr = await f.arrayBuffer();
+      var decoded = await new Promise(function (ok, bad) { ctx.decodeAudioData(arr, ok, bad); });
+      try { ctx.close(); } catch (e2) {}
+      if (decoded.duration > MAX_SECONDS) { setStatus("Audio terlalu panjang (maks 8 menit). Potong dulu ya.", true); return; }
+      var blob = encodeWav(downsample(decoded.getChannelData(0), decoded.sampleRate, TARGET_RATE), Math.min(decoded.sampleRate, TARGET_RATE));
+      showAudio(blob);
+      await transcribe(blob);
+    } catch (err) {
+      setStatus("File audio nggak bisa dibaca browser. Coba format mp3, m4a, wav, atau ogg.", true);
+    }
+  });
+
+  async function transcribe(blob) {
+    setStatus("Mengubah suara jadi teks...", false, true);
+    $("goBtn").disabled = true;
+    try {
+      var fd = new FormData();
+      fd.append("audio", blob, "rekaman.wav");
+      var res = await fetch("/api/transcribe", { method: "POST", body: fd, headers: headers() });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw Object.assign(new Error(apiError(res, data)), { status: res.status });
+      if (!data.text) { setStatus("Nggak ada ucapan yang terdeteksi. Coba rekam lagi.", true); return; }
+      var ta = $("text");
+      ta.value = (ta.value.trim() ? ta.value.trim() + "\n\n" : "") + data.text;
+      setStatus("Transkripsi masuk ke kotak teks. Cek dulu, edit kalau perlu, lalu klik Jelasin ulang.");
+    } catch (e) {
+      setStatus("Transkripsi gagal: " + e.message, true);
+      if (e.status === 401) { $("code").focus(); verifyCode(); }
+    } finally { $("goBtn").disabled = false; }
+  }
+
+  // ---------- hasil ----------
+  // Pecah markdown di heading bernomor: "## 1. Judul" (juga "# 1." atau "### 1.")
+  function splitSections(md) {
+    var parts = md.split(/^#{1,3}\s+(?=\d+\.\s)/gm).filter(function (p) { return p.trim(); });
+    var out = [];
+    parts.forEach(function (p, idx) {
+      var nl = p.indexOf("\n");
+      var head = (nl < 0 ? p : p.slice(0, nl)).trim();
+      var m = /^(\d+)\.\s*(.*)$/.exec(head);
+      if (m) out.push({ n: parseInt(m[1], 10), title: m[2], body: nl < 0 ? "" : p.slice(nl + 1).trim() });
+      else if (idx === 0) out.push({ n: 0, title: "Catatan", body: p.trim() });
+      else out.push({ n: 0, title: head, body: nl < 0 ? "" : p.slice(nl + 1).trim() });
+    });
+    if (!out.length) out.push({ n: 0, title: "Hasil", body: md });
+    return out;
+  }
+  function tagify(html) {
+    return html
+      .replace(/\[JELAS\]/g, '<span class="t t-ok">JELAS</span>')
+      .replace(/\[PERLU KONFIRMASI\]/g, '<span class="t t-need">PERLU KONFIRMASI</span>')
+      .replace(/\(Asumsi\)/g, '<span class="t t-ass">Asumsi</span>')
+      .replace(/\(Ambigu\)/g, '<span class="t t-amb">Ambigu</span>');
+  }
+  function copyBtn(label, getText) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn sm"; b.textContent = label;
+    b.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); copy(getText(), b); });
+    return b;
+  }
+  function render(md) {
+    var box = $("cards"); box.innerHTML = "";
+    splitSections(md).forEach(function (s) {
+      var d = document.createElement("details");
+      d.className = "sec" + (s.n === 1 ? " lead" : "") + (s.n === 11 || /pertanyaan/i.test(s.title) ? " ask" : "") + (s.n === 12 || /ringkasan/i.test(s.title) ? " fin" : "");
+      d.open = true;
+      var sum = document.createElement("summary");
+      var num = document.createElement("span"); num.className = "num"; num.textContent = s.n ? String(s.n).padStart(2, "0") : "--";
+      var ttl = document.createElement("span"); ttl.className = "ttl"; ttl.textContent = s.title;
+      sum.appendChild(num); sum.appendChild(ttl);
+      if (s.n === 1 || s.n === 11 || s.n === 12) sum.appendChild(copyBtn("Salin", function () { return s.body; }));
+      var chev = document.createElement("span"); chev.className = "chev"; sum.appendChild(chev);
+      var body = document.createElement("div"); body.className = "body";
+      body.innerHTML = tagify(window.DOMPurify.sanitize(window.marked.parse(s.body)));
+      d.appendChild(sum); d.appendChild(body); box.appendChild(d);
+    });
+    $("empty").style.display = "none";
+    $("results").style.display = "block";
+    state.allOpen = true; $("toggleAll").textContent = "Ciutkan semua";
+    $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("toggleAll").addEventListener("click", function () {
+    state.allOpen = !state.allOpen;
+    Array.prototype.forEach.call($("cards").querySelectorAll("details"), function (d) { d.open = state.allOpen; });
+    $("toggleAll").textContent = state.allOpen ? "Ciutkan semua" : "Buka semua";
+  });
+
+  async function copy(txt, btn) {
+    try { await navigator.clipboard.writeText(txt); }
+    catch (e) {
+      var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch (e2) {}
+      document.body.removeChild(t);
+    }
+    if (btn) { var o = btn.textContent; btn.textContent = "Tersalin"; setTimeout(function () { btn.textContent = o; }, 1500); }
+  }
+
+  function setBusy(on) {
+    var btn = $("goBtn");
+    btn.disabled = on;
+    btn.textContent = "";
+    if (on) { var sp = document.createElement("span"); sp.className = "spin"; sp.setAttribute("aria-hidden", "true"); btn.appendChild(sp); }
+    btn.appendChild(document.createTextNode(on ? "Lagi memahami..." : "Jelasin ulang"));
+    $("thinking").style.display = on ? "block" : "none";
+    $("results").classList.toggle("dim", on);
+    if (on) { $("empty").style.display = "none"; $("out").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if ($("results").style.display === "none") { $("empty").style.display = "block"; }
+  }
+
+  $("goBtn").addEventListener("click", async function () {
+    var text = $("text").value.trim();
+    if (!text) { setStatus("Isi dulu teksnya, atau rekam / upload suara.", true); return; }
+    if (state.needsCode && !(await verifyCode())) { setStatus("Kode akses belum benar, jadi AI belum bisa dipakai.", true); $("code").focus(); return; }
+    setStatus("");
+    setBusy(true);
+    try {
+      var res = await fetch("/api/explain", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, headers()),
+        body: JSON.stringify({ text: text })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw Object.assign(new Error(apiError(res, data)), { status: res.status });
+      state.lastResult = data.result; state.lastText = text;
+      setBusy(false);
+      render(data.result);
+      addHistory(text, data.result);
+    } catch (e) {
+      setBusy(false);
+      setStatus("Gagal: " + e.message, true);
+      if (e.status === 401) { $("code").focus(); verifyCode(); }
+    }
+  });
+
+  $("clearBtn").addEventListener("click", function () {
+    $("text").value = ""; $("audioBox").style.display = "none"; $("player").removeAttribute("src"); setStatus("");
+  });
+
+  function fullMd() {
+    return "# Catatan " + new Date().toLocaleString("id-ID") + "\n\n## Teks asli\n" + state.lastText + "\n\n---\n\n" + state.lastResult + "\n";
+  }
+  $("copyAll").addEventListener("click", function () { copy(fullMd(), $("copyAll")); });
+  $("dlMd").addEventListener("click", function () {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    var name = "catatan_" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "_" + p(d.getHours()) + "-" + p(d.getMinutes()) + ".md";
+    var url = URL.createObjectURL(new Blob([fullMd()], { type: "text/markdown" }));
+    var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  });
+
+  // ---------- riwayat (disimpan di browser ini saja) ----------
+  function getHist() { try { return JSON.parse(load("history") || "[]"); } catch (e) { return []; } }
+  function addHistory(text, result) {
+    var h = getHist(); h.unshift({ t: Date.now(), text: text, result: result });
+    store("history", JSON.stringify(h.slice(0, 20))); renderHist();
+  }
+  var dlg = $("histDlg");
+  function openDlg() { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+  function closeDlg() { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
+  function renderHist() {
+    var h = getHist(), box = $("histList"); box.innerHTML = "";
+    $("histBtn").style.display = h.length ? "flex" : "none";
+    $("histCount").textContent = String(h.length);
+    if (!h.length) {
+      var e = document.createElement("div"); e.className = "dlg-empty"; e.textContent = "Belum ada riwayat.";
+      box.appendChild(e);
+    }
+    h.forEach(function (it) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "hist-item";
+      var sm = document.createElement("small"); sm.textContent = new Date(it.t).toLocaleString("id-ID");
+      var sp = document.createElement("span"); sp.textContent = it.text;
+      b.appendChild(sm); b.appendChild(sp);
+      b.addEventListener("click", function () {
+        $("text").value = it.text; state.lastText = it.text; state.lastResult = it.result;
+        closeDlg(); render(it.result);
+      });
+      box.appendChild(b);
+    });
+  }
+  $("histBtn").addEventListener("click", openDlg);
+  $("closeHist").addEventListener("click", closeDlg);
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) closeDlg(); });
+  $("clearHist").addEventListener("click", function () {
+    if (!window.confirm("Hapus semua riwayat di browser ini?")) return;
+    store("history", "[]"); renderHist(); closeDlg();
+  });
+  renderHist();
+
+  // ---------- copyright: ganti nama di sini ----------
+  var OWNER = "M Raffa Izzel H";
+  Array.prototype.forEach.call(document.querySelectorAll(".owner"), function (el) { el.textContent = OWNER + ". Hak cipta dilindungi."; });
+  Array.prototype.forEach.call(document.querySelectorAll(".yr"), function (el) { el.textContent = String(new Date().getFullYear()); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+DAFTAR KOMPONEN: PERANGKAT MINI VOICE RECORDER (ESP32)
+Proyek: Penjelas Ulang
+Dibuat: 15 Desember 2026
+
+CARA KERJA SINGKAT
+Tekan tombol -> mulai rekam ke kartu microSD (LED nyala).
+Tekan lagi -> berhenti, file disimpan, alat konek WiFi (hotspot HP) dan upload
+ke website -> website transkripsi + jelaskan ulang -> hasil dikirim ke bot
+Telegram -> muncul di HP sebagai catatan.
+
+CATATAN HARGA
+[CEK]  = harga sudah dicek langsung ke halaman Tokopedia
+[EST]  = estimasi saja, BELUM dicek. Cek dulu di Tokopedia / Shopee sebelum beli.
+Harga bisa berubah dan beda antar penjual.
+
+
+=====================================================================
+A. KOMPONEN WAJIB
+=====================================================================
+
+No  Komponen                                   Jml  Perkiraan harga     Catatan
+--  -----------------------------------------  ---  -------------------  -------------------------------------------
+1   Board ESP32 DevKit V1 (30 pin)              1   Rp100.000 [CEK]      Satu listing dicek Rp100.000. Penjual lain
+                                                                         mungkin lebih murah, bandingkan beberapa.
+2   Modul mikrofon I2S INMP441                  1   Rp47.775  [CEK]      Harus INMP441 (digital I2S). BUKAN modul
+                                                                         mic analog / MAX4466 / MAX9814.
+3   Modul microSD (antarmuka SPI)               1   Rp5.000-15.000 [EST] Harus tipe SPI, bukan SDIO.
+4   Kartu microSD (2-32 GB, FAT32)              1   Pakai bekas / Rp0    Format FAT32. Kartu kecil sudah cukup.
+5   Tombol push button (momentary)              1   Rp1.000-3.000 [EST]  Untuk mulai / stop rekam.
+6   LED 5 mm                                    1   Rp500-1.000   [EST]  Indikator sedang merekam.
+7   Resistor 220 ohm (untuk LED)                1   Rp500         [EST]
+8   Kabel jumper (male-female dan male-male)   ~20  Rp10.000-15.000 [EST] Untuk tahap breadboard.
+9   Breadboard / PCB lubang (protoboard)        1   Rp8.000-15.000 [EST] Breadboard untuk uji coba, protoboard
+                                                                         kalau mau dirakit permanen.
+10  Kabel USB data (Micro-USB atau USB-C)       1   Rp0 (pakai punya)    Sesuaikan colokan board. Pastikan kabel DATA,
+                                                                         bukan kabel charger saja.
+
+Subtotal komponen wajib: sekitar Rp175.000 - Rp200.000
+(dua harga yang dicek: Rp147.775, sisanya estimasi)
+
+
+=====================================================================
+B. SUMBER DAYA (pilih salah satu)
+=====================================================================
+
+Opsi 1 (paling murah): pakai powerbank / charger HP yang sudah ada via kabel USB.
+   Tambahan: Rp0
+   Catatan: sebagian powerbank mati sendiri kalau arus kecil. Kalau begitu, cari
+   powerbank yang punya mode "arus kecil / low current".
+
+Opsi 2 (portabel, mandiri): baterai LiPo 3,7 V + modul charger TP4056 + sakelar daya.
+   Baterai LiPo 3,7 V (1000-2000 mAh)   Rp25.000-45.000 [EST]
+   Modul charger TP4056                 Rp5.000-10.000  [EST]
+   Sakelar geser (slide switch)         Rp1.000-3.000   [EST]
+   Tambahan: sekitar Rp30.000 - Rp60.000
+   Peringatan: baterai LiPo bisa berbahaya kalau korslet atau salah sambung.
+   Pastikan modul TP4056 yang ada proteksi (tipe dengan chip DW01). Jangan
+   dipasang terbalik.
+
+
+=====================================================================
+C. PERLENGKAPAN OPSIONAL
+=====================================================================
+
+- Casing: kotak plastik kecil / project box / cetak 3D      Rp10.000-25.000 [EST]
+- Solder + timah (kalau pin modul belum tersolder)          Rp0 kalau pinjam;
+  Pin header INMP441 sering dijual BELUM tersolder.         solder baru ~Rp50.000-100.000 [EST]
+- Lanyard / clip untuk dijepit di saku                       Rp5.000 [EST]
+
+
+=====================================================================
+D. PERANGKAT LUNAK (gratis)
+=====================================================================
+
+- Arduino IDE (sama dengan yang dipakai untuk Arduino Uno)
+- Paket board "esp32 by Espressif Systems" (ditambah lewat Board Manager)
+- Driver USB (CP2102 atau CH340, tergantung chip di board)
+- Library: bawaan ESP32 untuk I2S, SD, WiFi, HTTPClient
+
+
+=====================================================================
+E. AKUN / LAYANAN
+=====================================================================
+
+- API key Gemini (aistudio.google.com) : sudah dipakai di website
+- Bot Telegram (buat lewat @BotFather)  : gratis
+- Hosting website (misalnya Render)     : agar alat bisa upload dari mana saja.
+  Cek paket gratisnya sendiri; layanan gratis biasanya "tidur" kalau lama
+  tidak dipakai.
+- Hotspot HP (WiFi 2,4 GHz) saat dipakai di luar rumah
+  iPhone: aktifkan "Maximize Compatibility".
+
+
+=====================================================================
+F. PETA KABEL (pin yang umum dipakai di ESP32 DevKit V1)
+=====================================================================
+Pin ini bisa diubah di firmware. Belum diuji di alat sungguhan, jadi cek ulang
+dengan label pin di board masing-masing.
+
+Mikrofon INMP441:
+   VDD  -> 3V3
+   GND  -> GND
+   SCK  -> GPIO 26   (I2S BCLK)
+   WS   -> GPIO 25   (I2S LRCLK)
+   SD   -> GPIO 33   (I2S data)
+   L/R  -> GND       (pilih kanal kiri)
+
+Modul microSD (SPI):
+   VCC  -> VIN / 5V  (kebanyakan modul murah butuh 5 V; ikuti petunjuk modulnya)
+   GND  -> GND
+   CS   -> GPIO 5
+   SCK  -> GPIO 18
+   MOSI -> GPIO 23
+   MISO -> GPIO 19
+
+Tombol:  satu kaki ke GPIO 4, kaki lain ke GND (pakai INPUT_PULLUP di kode)
+LED:     GPIO 2 -> resistor 220 ohm -> kaki panjang LED; kaki pendek -> GND
+
+
+=====================================================================
+G. URUTAN PERAKITAN
+=====================================================================
+
+1. Pasang Arduino IDE + paket board ESP32. Colok board, pastikan terbaca di
+   menu Port. Upload contoh "Blink" dulu.
+2. Tes mikrofon SENDIRIAN dulu (tanpa SD, tanpa WiFi): baca data I2S dan lihat
+   angka berubah saat bicara. Banyak orang gagal di sini (kabel tertukar atau
+   format data 24-bit salah dibaca).
+3. Tambah modul microSD, tulis file WAV tes, buka file di PC dan putar.
+4. Tambah tombol dan LED: tekan = mulai, tekan lagi = stop dan tutup file.
+5. Tambah upload lewat WiFi ke website (POST ke /api/transcribe).
+6. Tambah pengiriman hasil ke Telegram (dikerjakan di sisi server).
+7. Baru pindah ke protoboard / casing / baterai.
+
+
+=====================================================================
+H. TIPS BELANJA
+=====================================================================
+
+- ESP32: pilih "DevKit V1 30 pin" atau yang 38 pin, TAPI pin berbeda antar
+  versi. Peta kabel di atas untuk 30 pin. Jangan beli ESP32-CAM, ESP32-C3,
+  atau ESP8266, itu bukan yang dimaksud.
+- INMP441: cek di deskripsi ada tulisan "I2S" dan "MEMS". Pin biasanya
+  VDD, GND, SD, WS, SCK, L/R.
+- Beli 1 set jumper lebih; sering ada yang putus.
+- Kalau budget mepet, belanja bertahap: ESP32 + INMP441 dulu, uji mic
+  sendirian, baru beli SD dan lainnya.
+- Bandingkan harga di beberapa toko; selisih Rp10.000-30.000 per komponen itu
+  biasa.
+
+
+=====================================================================
+I. RINGKASAN BIAYA
+=====================================================================
+
+Skenario hemat  : komponen wajib + powerbank sendiri, tanpa casing   ~Rp175.000-200.000
+Skenario lengkap: komponen wajib + baterai LiPo + casing             ~Rp215.000-285.000
+
+Peringatan penting:
+- Minta izin client sebelum merekam pembicaraan.
+- Audio dikirim ke layanan Gemini (Google), teks hasil dikirim ke Telegram.
+- Jangan simpan password WiFi atau kode akses di tempat yang bisa dilihat orang.
